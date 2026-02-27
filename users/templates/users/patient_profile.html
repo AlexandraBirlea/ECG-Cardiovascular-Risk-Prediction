@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Profile Pacient</title>
+
+    {% load static %}
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+<div class="container mx-auto p-6 bg-white shadow-lg rounded-lg mt-6">
+    <div>
+        <h3 class="text-2xl text-blue-600 mb-4 font-medium">Recordings ECG</h3>
+        <table class="min-w-full bg-white rounded-lg shadow-md overflow-hidden">
+            <thead class="bg-blue-600 text-white">
+            <tr>
+                <th class="px-6 py-3 text-left">Heart Rate</th>
+                <th class="px-6 py-3 text-left">QRS Duration</th>
+                <th class="px-6 py-3 text-left">RR Interval</th>
+                <th class="px-6 py-3 text-left">QT Interval</th>
+                <th class="px-6 py-3 text-left">PR Interval</th>
+                <th class="px-6 py-3 text-left">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+
+            {% if ecg_records %}
+
+            {% for record in ecg_records %}
+            <tr class="border-b hover:bg-gray-50 transition duration-200">
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_heart_rate|floatformat:3 }} BPM</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_qrs_duration|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_rr_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_qt_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_pr_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-center">
+                    <button
+                            class="view-ecg-btn bg-blue-600 text-white py-2 px-5 rounded-md hover:bg-blue-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                            data-patient-id="{{ pacient.pacient.id }}"
+                            data-record-id="{{ record.id }}"
+                    >
+
+                        📊 View ECG
+                    </button>
+                    <a href="{% url 'view_analysis' pacient.pacient.id %}"
+                       class="inline-block bg-green-600 text-white py-2 px-5 rounded-md hover:bg-green-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ml-2"
+                    >
+
+                        📑 View Analysis
+                    </a>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+            {% else %}
+            <tr class="border-b hover:bg-gray-50 transition duration-200">
+                <td colspan="5" class="px-6 py-4 text-center text-gray-700">No ECG records available</td>
+                <td class="px-6 py-4 text-center">
+                    <a href="{% url 'view_analysis' pacient.pacient.id %}"
+                       class="inline-block bg-green-600 text-white py-2 px-5 rounded-md hover:bg-green-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ml-2"
+                    >
+
+                        📑 View Analysis
+                    </a>
+                </td>
+            </tr>
+
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+    <div class="flex justify-center mt-6">
+        <a class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-6 rounded-md transition duration-200 transform hover:scale-105"
+           href="javascript:history.back()">Back</a>
+    </div>
+</div>
+<div class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center" id="ecgModal">
+    <div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl w-3/4">
+        <h3 class="text-3xl font-semibold mb-6 text-center">ECG Image</h3>
+        <img alt="ECG Image" class="w-full max-h-[700px] object-contain rounded-md" id="ecgImage" src="">
+        <div class="flex justify-center mt-6">
+            <button class="bg-red-500 text-white px-6 py-3 rounded-md hover:bg-red-600 transition" id="closeModal">
+
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+<div class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="waveletModal">
+    <div class="bg-white p-6 rounded-lg shadow-lg max-w-xl w-full max-h-[80vh] overflow-y-auto">
+        <h3 class="text-2xl font-semibold text-center mb-4">Wavelet Detail Coefficients</h3>
+        <pre id="waveletContent" class="text-sm text-gray-700 whitespace-pre-wrap break-words bg-gray-100 p-4 rounded"></pre>
+        <div class="flex justify-center mt-4">
+            <button onclick="closeWaveletModal()" class="bg-red-500 text-white px-5 py-2 rounded hover:bg-red-600 transition">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const buttons = document.querySelectorAll(".view-ecg-btn");
+        const modal = document.getElementById("ecgModal");
+        const image = document.getElementById("ecgImage");
+        const closeModal = document.getElementById("closeModal");
+        const messageElement = document.createElement("p");
+        messageElement.classList.add("text-red-600", "text-center", "mt-4", "font-semibold");
+        buttons.forEach(button => {
+
+            button.addEventListener("click", function () {
+                const patientId = this.getAttribute("data-patient-id");
+                const recordId = this.getAttribute("data-record-id");
+                fetch(`/users/pacient/profile/${patientId}/view_ecg_record/${recordId}`)
+
+                    .then(response => response.json())
+
+                    .then(data => {
+                        if (data.image_data) {
+                            image.src = `data:image/png;base64,${data.image_data}`;
+                            image.classList.remove("hidden");
+                            messageElement.textContent = "";
+
+                        } else if (data.error) {
+                            image.classList.add("hidden");
+                            messageElement.textContent = data.error;
+
+                        }
+                        modal.appendChild(messageElement);
+                        modal.classList.remove("hidden");
+
+                    })
+
+                    .catch(error => {
+                        console.error("Error fetching ECG:", error);
+                        image.classList.add("hidden");
+                        messageElement.textContent = "An error occurred while fetching the ECG.";
+                        modal.appendChild(messageElement);
+                        modal.classList.remove("hidden");
+
+                    });
+
+            });
+
+        });
+        closeModal.addEventListener("click", function () {
+            modal.classList.add("hidden");
+
+        });
+
+    });
+</script>
+</body>
+</html>
+

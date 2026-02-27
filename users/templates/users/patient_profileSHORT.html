@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Profile Pacient</title>
+    {% load static %}
+
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 font-sans antialiased">
+
+<div class="container mx-auto p-6 bg-white shadow-lg rounded-lg mt-6">
+    <div class="mb-6">
+        <h2 class="text-3xl text-blue-600 font-semibold text-center">Profile Pacient: {{ pacient.pacient.first_name }} {{ pacient.pacient.last_name }}</h2>
+    </div>
+
+    <div class="mb-6 space-y-2">
+        <p class="text-lg text-gray-700"><strong>Age:</strong> {{ pacient.age }}</p>
+        <p class="text-lg text-gray-700"><strong>Sex:</strong> {{ pacient.sex }}</p>
+        <p class="text-lg text-gray-700"><strong>Telephone:</strong> {{ pacient.telefon }}</p>
+    </div>
+
+    <div class="flex justify-center mt-6">
+        <a class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-6 rounded-md transition duration-200 transform hover:scale-105"
+           href="javascript:history.back()">Back</a>
+    </div>
+</div>
+
+</body>
+
+</html>

@@ -1,0 +1,171 @@
+{% extends 'navbar_medic.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container mx-auto p-6">
+    <div class="overflow-x-auto shadow-md rounded-lg bg-white">
+        <table class="min-w-full text-sm text-left text-gray-800">
+            <thead class="text-xs text-white uppercase bg-blue-500">
+            <tr>
+                <th class="px-6 py-3">First Name</th>
+                <th class="px-6 py-3">Last Name</th>
+                <th class="px-6 py-3">Age</th>
+                <th class="px-6 py-3">Sex</th>
+                <th class="px-6 py-3">Phone Number</th>
+                <th class="px-6 py-3 text-center">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for pacient in pacients %}
+            <tr class="bg-white border-b hover:bg-gray-50">
+                <td class="px-6 py-4">{{ pacient.pacient.first_name }}</td>
+                <td class="px-6 py-4">{{ pacient.pacient.last_name }}</td>
+                <td class="px-6 py-4">{{ pacient.age }}</td>
+                <td class="px-6 py-4">{{ pacient.sex }}</td>
+                <td class="px-6 py-4">{{ pacient.telefon }}</td>
+                <td class="px-6 py-4 text-center">
+                    <div class="grid grid-cols-2 justify-center gap-x-4">
+                        <a class="px-4 py-2 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-200 text-center"
+                           href="{% url 'view_patient_profile' pacient.pacient.id %}">
+                            View Profile
+                        </a>
+                        <button class="px-4 py-2 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-600 transition duration-200 text-center open-predictions"
+                                data-id="{{ pacient.pacient.id }}"
+                                type="button">
+                            View Predictions
+                        </button>
+                    </div>
+                </td>
+
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="modal fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50 hidden"
+         id="ekg-modal">
+        <div class="modal-content bg-white rounded-lg shadow-lg p-4">
+            <span class="close absolute top-0 right-0 text-gray-500 hover:text-gray-700 text-xl cursor-pointer">&times;</span>
+            <img alt="ECG Plot" class="max-w-full h-auto rounded" id="ekg-plot-image" src="">
+        </div>
+    </div>
+
+    <div class="modal fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50 hidden"
+         id="predictions-modal">
+        <div class="modal-content bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl relative">
+            <span class="close-predictions absolute top-2 right-3 text-gray-500 hover:text-gray-700 text-xl cursor-pointer">&times;</span>
+            <h1 class="text-xl font-semibold mb-4">Predictions</h1>
+            <div class="text-sm text-gray-800" id="predictions-content">
+                Loading predictions...
+            </div>
+        </div>
+    </div>
+
+
+    <div class="flex justify-center mt-6">
+        <div class="pagination flex items-center space-x-2">
+            {% if pacients.has_previous %}
+            <a class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600" href="?page=1">&laquo;
+                First</a>
+            <a class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600"
+               href="?page={{ pacients.previous_page_number }}">Previous</a>
+            {% endif %}
+
+            <span class="text-sm text-gray-700">Page {{ pacients.number }} of {{ pacients.paginator.num_pages }}</span>
+
+            {% if pacients.has_next %}
+            <a class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600"
+               href="?page={{ pacients.next_page_number }}">Next</a>
+            <a class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600"
+               href="?page={{ pacients.paginator.num_pages }}">Last &raquo;</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.open-predictions').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const patientId = this.getAttribute('data-id');
+            const modal = document.getElementById('predictions-modal');
+            const content = document.getElementById('predictions-content');
+
+            modal.classList.remove('hidden');
+
+            fetch(`/users/pacient/${patientId}/predictions/`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Network response was not ok");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        content.innerHTML = `<p class="text-red-600">${data.error}</p>`;
+                    } else {
+                        const formatPrediction = (value) => {
+                            if (value === 1 || value === '1' || value === 1.0 || value === '1.0') return "Has Disease";
+                            if (value === 0 || value === '0' || value === 0.0 || value === '0.0') return "No Disease";
+                            return "No prediction";
+                        };
+
+                        const safeValue = (value) => {
+                            return (value === null || value === undefined) ? "None" : value;
+                        };
+
+                        content.innerHTML = `
+                            <table style="
+                                border-collapse: collapse;
+                                width: 100%;
+                                font-family: Arial, sans-serif;
+                                font-size: 14px;
+                            ">
+                                <thead>
+                                    <tr>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">Characteristics</th>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">EKG</th>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">Analysis</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Model Name</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${safeValue(data.model_name_ekg)}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${safeValue(data.model_name_medical_analysis)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Accuracy</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">
+                                            ${data.accuracy_ekg !== null && data.accuracy_ekg !== undefined
+                            ? parseFloat(data.accuracy_ekg).toFixed(2) + "%"
+                            : "None"}
+                                        </td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">
+                                            ${data.accuracy_medical_analysis !== null && data.accuracy_medical_analysis !== undefined
+                            ? parseFloat(data.accuracy_medical_analysis).toFixed(2) + "%"
+                            : "None"}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Prediction</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${formatPrediction(data.prediction_ekg)}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${formatPrediction(data.prediction_medical_analysis)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        `;
+                    }
+                })
+                .catch(() => {
+                    content.innerHTML = '<p class="text-red-600">Failed to load predictions.</p>';
+                });
+        });
+    });
+
+    document.querySelector('.close-predictions').addEventListener('click', function () {
+        document.getElementById('predictions-modal').classList.add('hidden');
+    });
+</script>
+
+{% endblock %}

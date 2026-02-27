@@ -1,0 +1,51 @@
+{% extends 'navbar_admin.html' %}
+
+{% block styles %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
+{% block content %}
+<main class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-md">
+  <h2 class="text-2xl font-semibold text-gray-800 mb-4">Doctor Schedules by Date</h2>
+
+  <form method="get" class="mb-6">
+    <label for="date" class="block text-sm font-medium text-gray-700 mb-2">Select Date</label>
+    <input type="text" id="date" name="date" class="rounded-md border border-gray-300 p-2 w-full" placeholder="YYYY-MM-DD" value="{{ selected_date }}">
+    <button type="submit" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-md">View Schedules</button>
+  </form>
+
+  {% if programari %}
+  <table class="w-full table-auto border-collapse border border-gray-300">
+    <thead class="bg-gray-100">
+    <tr>
+      <th class="border p-2">Doctor</th>
+      <th class="border p-2">Specialization</th>
+      <th class="border p-2">Start Time</th>
+      <th class="border p-2">End Time</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for p in programari %}
+    <tr>
+      <td class="border p-2">{{ p.medic }}</td>
+      <td class="border p-2">{{ p.medic.specializare }}</td>
+      <td class="border p-2">{{ p.ora_start|time:"H:i" }}</td>
+      <td class="border p-2">{{ p.ora_end|time:"H:i" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% elif selected_date %}
+  <p class="text-gray-600 mt-4">No schedules found for the selected date.</p>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  flatpickr("#date", {
+    dateFormat: "Y-m-d"
+  });
+</script>
+{% endblock %}

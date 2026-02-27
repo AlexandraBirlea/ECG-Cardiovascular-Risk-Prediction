@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Test Results</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+    <div class="w-full max-w-4xl bg-white shadow-lg rounded-lg p-6">
+        <h1 class="text-2xl font-bold mb-6 text-black">Medical Test Results</h1>
+
+        {% if analize %}
+        <div class="overflow-x-auto">
+            <table class="w-full border border-blue-300 rounded-lg">
+                <thead>
+                    <tr class="bg-blue-200 text-black">
+                        <th class="p-3 border">Cholesterol</th>
+                        <th class="p-3 border">Triglycerides</th>
+                        <th class="p-3 border">High-Density Lipoprotein</th>
+                        <th class="p-3 border">Low-Density Lipoprotein</th>
+                        <th class="p-3 border">Creatinine</th>
+                        <th class="p-3 border">Blood Urea Nitrogen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for analiza in analize %}
+                    <tr class="text-black text-center bg-white hover:bg-blue-100">
+                        <td class="p-3 border">{{ analiza.Chol }}</td>
+                        <td class="p-3 border">{{ analiza.TG }}</td>
+                        <td class="p-3 border">{{ analiza.HDL }}</td>
+                        <td class="p-3 border">{{ analiza.LDL }}</td>
+                        <td class="p-3 border">{{ analiza.Cr }}</td>
+                        <td class="p-3 border">{{ analiza.BUN }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-black">No medical test results available.</p>
+        {% endif %}
+
+        <button onclick="window.history.back()" class="mt-6 bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600">Back</button>
+    </div>
+</body>
+</html>

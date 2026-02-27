@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add report to the consultation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-blue-50 flex justify-center items-center min-h-screen">
+    <div class="w-full max-w-lg bg-gray-50 shadow-md rounded-lg p-6">
+        <h2 class="text-2xl font-bold text-blue-700 mb-6 text-center">
+            Add consultation report for {{ programare.pacient.first_name }} {{ programare.pacient.last_name }}
+        </h2>
+
+       <form method="post" class="bg-white shadow-lg rounded-lg p-6 w-full max-w-lg mx-auto">
+            {% csrf_token %}
+
+            {% for field in form %}
+            <div class="mb-4">
+                <label for="{{ field.id_for_label }}" class="block text-black font-medium mb-1">
+                    {{ field.label }}
+                </label>
+
+                <input
+                    type="{{ field.field.widget.input_type|default:'text' }}"
+                    name="{{ field.name }}"
+                    id="{{ field.id_for_label }}"
+                    value="{{ field.value|default:'' }}"
+                    class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+
+                {% if field.errors %}
+                    <p class="text-red-500 text-sm mt-1">{{ field.errors|join:", " }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="flex justify-between">
+                <button type="submit" class="bg-blue-600 text-white py-2 px-6 rounded-lg hover:bg-blue-700 transition font-semibold">
+                    Save
+                </button>
+
+                <button type="button" onclick="window.history.back()"
+                    class="bg-gray-300 text-black py-2 px-6 rounded-lg hover:bg-gray-400 transition font-semibold">
+                    Back
+                </button>
+            </div>
+       </form>
+    </div>
+</body>
+</html>

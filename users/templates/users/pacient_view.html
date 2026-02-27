@@ -1,0 +1,55 @@
+{% extends 'navbar_pacient.html' %}
+
+{% block content %}
+<main class="space-y-6">
+    <h2 class="text-2xl font-semibold text-left mb-6">Appointments</h2>
+
+    <form action="{% url 'create_programare_pacient' %}" method="get">
+         <button type="submit" class="inline-block bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+            Create appointment
+        </button>
+    </form>
+
+    {% if programari %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for programare in programari %}
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">Doctor: {{ programare.medic.first_name }} {{ programare.medic.last_name }}</h3>
+            <p><strong>Date:</strong> {{ programare.data_programare }}</p>
+            <p><strong>Hour:</strong> {{ programare.ora_programare }}</p>
+            <p><strong>Status:</strong> <span class="text-sm font-medium text-gray-500">{{ programare.status }}</span></p>
+
+            <div class="mt-4 space-y-2">
+                <!-- Add Review Button -->
+                <form action="{% url 'add_review' programare.medic.id  %}" method="get">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+                        Add Review
+                    </button>
+                </form>
+
+                <!-- View Consultation Report Button -->
+                {% if programare.consultatie %}
+                <form action="{% url 'view_consultation_report' programare.consultatie.id %}" method="get">
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 transition-colors duration-200">
+                        View Consultation Report
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-left text-gray-500">No appointments found.</p>
+    {% endif %}
+     <!-- Button to View Reviews -->
+    <a href="{% url 'view_reviews' %}"
+       class="inline-block px-6 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+        View Reviews
+    </a>
+    <a href="{% url 'view_patienttatble' pacient.id %}"
+       class="inline-block px-6 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+        View Your Analysis
+    </a>
+</main>
+{% endblock %}

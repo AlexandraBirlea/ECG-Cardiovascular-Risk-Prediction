@@ -1,0 +1,43 @@
+{% extends "navbar.html" %}
+
+{% block title %}Login - Cardiology Platform{% endblock %}
+
+{% block content %}
+<div class="flex justify-center items-center min-h-screen">
+    <div class="bg-white p-10 rounded-xl shadow-xl w-full max-w-md">
+        <div class="flex items-center justify-center mb-6">
+            <h2 class="text-3xl font-bold text-blue-700">Cardiology Platform</h2>
+        </div>
+
+        <form method="POST" class="space-y-5">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-gray-700 font-semibold">{{ form.username.label }}</label>
+                <input type="text" name="{{ form.username.name }}" value="{{ form.username.value|default_if_none:'' }}"
+                       class="w-full py-2 px-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Enter your username">
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-semibold">{{ form.password.label }}</label>
+                <input type="password" name="{{ form.password.name }}" value="{{ form.password.value|default_if_none:'' }}"
+                       class="w-full py-2 px-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Enter your password">
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg shadow-md hover:bg-blue-700 transition duration-300">
+                Login
+            </button>
+
+            {% if form.errors %}
+            <div class="mt-3 bg-red-100 text-red-600 text-center py-2 rounded-lg">
+                Invalid login credentials. Please try again.
+            </div>
+            {% endif %}
+        </form>
+
+        <p class="text-center text-gray-600 mt-5">
+            Don't have an account? <a href="{% url 'register' %}" class="text-blue-600 font-semibold hover:underline">Register here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

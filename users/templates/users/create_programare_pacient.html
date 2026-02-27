@@ -1,0 +1,90 @@
+{% extends 'navbar_pacient.html' %}
+
+{% block styles %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
+{% block content %}
+<main class="max-w-lg mx-auto bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Create Appointment</h2>
+    {% if error_message %}
+    <div id="errorPopup" class="fixed inset-0 flex items-center justify-center bg-gray-900 bg-opacity-50">
+        <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+            <h3 class="text-lg font-semibold text-red-600 mb-2">Error!</h3>
+            <p>{{ error_message }}</p>
+            {% if ore_libere %}
+            <p class="mt-2 font-medium">Free hours available:</p>
+            <ul class="text-sm text-gray-700">
+                {% for ora in ore_libere %}
+                <li class="font-semibold">{{ ora }}</li>
+                {% endfor %}
+            </ul>
+            {% elif doctori_disponibili %}
+            <p class="mt-2 font-medium">Doctors who still have available appointments on this day:</p>
+            <ul class="text-sm text-gray-700">
+                {% for doctor in doctori_disponibili %}
+                <li class="font-semibold">
+                    {{ doctor.medic.first_name }} {{ doctor.medic.last_name }} - {{ doctor.specializare.nume }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <button onclick="closePopup()" class="mt-4 bg-red-500 text-white px-4 py-2 rounded">OK</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label for="id_medic" class="block text-sm font-medium text-gray-700">Doctor</label>
+            <select id="id_medic" name="medic" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2">
+                {% for medic in medici %}
+                <option value="{{ medic.id }}">{{ medic.first_name }} {{ medic.last_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="id_data_programare" class="block text-sm font-medium text-gray-700">Date</label>
+            <input type="date" id="id_data_programare" name="data_programare" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2" placeholder="Select a date">
+        </div>
+
+        <div>
+            <label for="id_ora_programare" class="block text-sm font-medium text-gray-700">Time</label>
+            <input type="time" id="id_ora_programare" name="ora_programare" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2" placeholder="Select a time">
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition duration-200">
+            Create Appointment
+        </button>
+    </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        flatpickr("#id_data_programare", {
+            enableTime: false,
+            dateFormat: "Y-m-d",
+        });
+
+        flatpickr("#id_ora_programare", {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: "H:i",
+        });
+    });
+
+    window.closePopup = function() {
+        let popup = document.getElementById('errorPopup');
+        if (popup) {
+            popup.style.display = "none";
+        }
+    };
+</script>
+{% endblock %}

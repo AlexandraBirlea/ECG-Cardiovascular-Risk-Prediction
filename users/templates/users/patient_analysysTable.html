@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Profile Pacient</title>
+    {% load static %}
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+<div class="container mx-auto p-6 bg-white shadow-lg rounded-lg mt-6">
+    <div class="mb-6">
+        <h2 class="text-3xl text-blue-600 font-semibold text-center">Profile Pacient: {{ pacient.pacient.first_name }}
+            {{ pacient.pacient.last_name }}</h2>
+    </div>
+    <div class="mb-6 space-y-2">
+        <p class="text-lg text-gray-700"><strong>Age:</strong> {{ pacient.age }}</p>
+        <p class="text-lg text-gray-700"><strong>Sex:</strong> {{ pacient.sex }}</p>
+        <p class="text-lg text-gray-700"><strong>Telephone:</strong> {{ pacient.telefon }}</p>
+    </div>
+    <div>
+        <h3 class="text-2xl text-blue-600 mb-4 font-medium">Recordings ECG</h3>
+        <table class="min-w-full bg-white rounded-lg shadow-md overflow-hidden">
+            <thead class="bg-blue-600 text-white">
+            <tr>
+                <th class="px-6 py-3 text-left">Heart Rate</th>
+                <th class="px-6 py-3 text-left">QRS Duration</th>
+                <th class="px-6 py-3 text-left">RR Interval</th>
+                <th class="px-6 py-3 text-left">QT Interval</th>
+                <th class="px-6 py-3 text-left">PR Interval</th>
+                <th class="px-6 py-3 text-center">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% if ecg_records %}
+            {% for record in ecg_records %}
+            <tr class="border-b hover:bg-gray-50 transition duration-200">
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_heart_rate|floatformat:3 }} BPM</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_qrs_duration|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_rr_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_qt_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-gray-700">{{ record.avg_pr_interval|floatformat:3 }} s</td>
+                <td class="px-6 py-4 text-center flex justify-center items-center space-x-2">
+                    <button
+                            class="view-ecg-btn bg-blue-600 text-white py-2 px-5 rounded-md hover:bg-blue-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                            data-patient-id="{{ pacient.pacient.id }}"
+                            data-record-id="{{ record.id }}">
+                        📊 View ECG
+                    </button>
+                    <a class="inline-block bg-green-600 text-white py-2 px-5 rounded-md hover:bg-green-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-green-500 focus:ring-opacity-50"
+                       href="{% url 'view_analysis' pacient.pacient.id %}">
+                        📁 View Analysis
+                    </a>
+                    <button
+                            class="open-predictions bg-purple-600 text-white py-2 px-5 rounded-md hover:bg-purple-700 transition duration-200 transform hover:scale-105 focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
+                            data-id="{{ pacient.pacient.id }}">
+                        📋 View Predictions
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr class="border-b hover:bg-gray-50 transition duration-200">
+                <td class="px-6 py-4 text-center text-gray-700" colspan="8">No ECG records available</td>
+            </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+    <div class="flex justify-center mt-6">
+        <a class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-6 rounded-md transition duration-200 transform hover:scale-105"
+           href="javascript:history.back()">Back</a>
+    </div>
+</div>
+
+<div class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center" id="ecgModal">
+    <div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl w-3/4">
+        <h3 class="text-3xl font-semibold mb-6 text-center">ECG Image</h3>
+        <img alt="ECG Image" class="w-full max-h-[700px] object-contain rounded-md" id="ecgImage" src="">
+        <div class="flex justify-center mt-6">
+            <button class="bg-red-500 text-white px-6 py-3 rounded-md hover:bg-red-600 transition" id="closeModal">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="waveletModal">
+    <div class="bg-white p-6 rounded-lg shadow-lg max-w-xl w-full max-h-[80vh] overflow-y-auto">
+        <h3 class="text-2xl font-semibold text-center mb-4">Wavelet Detail Coefficients</h3>
+        <pre class="text-sm text-gray-700 whitespace-pre-wrap break-words bg-gray-100 p-4 rounded"
+             id="waveletContent"></pre>
+        <div class="flex justify-center mt-4">
+            <button class="bg-red-500 text-white px-5 py-2 rounded hover:bg-red-600 transition"
+                    onclick="closeWaveletModal()">Close
+            </button>
+        </div>
+    </div>
+</div>
+<div class="modal fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50 hidden"
+     id="predictions-modal">
+    <div class="modal-content bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl relative">
+        <span class="close-predictions absolute top-2 right-3 text-gray-500 hover:text-gray-700 text-xl cursor-pointer">&times;</span>
+        <h1 class="text-xl font-semibold mb-4">Predictions</h1>
+        <div class="text-sm text-gray-800" id="predictions-content">
+            Loading predictions...
+        </div>
+    </div>
+</div>
+</body>
+</html>
+
+<script>
+    document.querySelectorAll('.open-predictions').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const patientId = this.getAttribute('data-id');
+            const modal = document.getElementById('predictions-modal');
+            const content = document.getElementById('predictions-content');
+
+            modal.classList.remove('hidden');
+
+            fetch(`/users/pacient/${patientId}/predictions/`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Network response was not ok");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        content.innerHTML = `<p class="text-red-600">${data.error}</p>`;
+                    } else {
+                        const formatPrediction = (value) => {
+                            if (value === 1 || value === '1' || value === 1.0 || value === '1.0') return "Has Disease";
+                            if (value === 0 || value === '0' || value === 0.0 || value === '0.0') return "No Disease";
+                            return "No prediction";
+                        };
+
+                        const safeValue = (value) => {
+                            return (value === null || value === undefined) ? "None" : value;
+                        };
+                        content.innerHTML = `
+                            <table style="
+                                border-collapse: collapse;
+                                width: 100%;
+                                font-family: Arial, sans-serif;
+                                font-size: 14px;
+                            ">
+                                <thead>
+                                    <tr>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">Characteristics</th>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">EKG</th>
+                                        <th style="border: 1px solid #ddd; padding: 12px; background-color: #f2f2f2;">Analysis</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Model Name</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${safeValue(data.model_name_ekg)}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${safeValue(data.model_name_medical_analysis)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Accuracy</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">
+                                            ${data.accuracy_ekg !== null && data.accuracy_ekg !== undefined
+                            ? parseFloat(data.accuracy_ekg).toFixed(2) + "%"
+                            : "None"}
+                                        </td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">
+                                            ${data.accuracy_medical_analysis !== null && data.accuracy_medical_analysis !== undefined
+                            ? parseFloat(data.accuracy_medical_analysis).toFixed(2) + "%"
+                            : "None"}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">Prediction</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${formatPrediction(data.prediction_ekg)}</td>
+                                        <td style="border: 1px solid #ddd; padding: 12px; text-align: center">${formatPrediction(data.prediction_medical_analysis)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        `;
+                    }
+                })
+                .catch(() => {
+                    content.innerHTML = '<p class="text-red-600">Failed to load predictions.</p>';
+                });
+        });
+    });
+
+    document.querySelector('.close-predictions').addEventListener('click', function () {
+        document.getElementById('predictions-modal').classList.add('hidden');
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const ecgButtons = document.querySelectorAll(".view-ecg-btn");
+        const ecgModal = document.getElementById("ecgModal");
+        const ecgImage = document.getElementById("ecgImage");
+        const closeModal = document.getElementById("closeModal");
+
+        let errorMessage = document.getElementById("ecgErrorMessage");
+        if (!errorMessage) {
+            errorMessage = document.createElement("p");
+            errorMessage.id = "ecgErrorMessage";
+            errorMessage.className = "text-red-600 mt-4 text-center font-semibold";
+            ecgModal.querySelector(".flex.justify-center").before(errorMessage);
+        }
+
+        ecgButtons.forEach(button => {
+            button.addEventListener("click", function () {
+                const patientId = this.getAttribute("data-patient-id");
+                const recordId = this.getAttribute("data-record-id");
+
+                ecgImage.src = "";
+                ecgImage.classList.add("hidden");
+                errorMessage.textContent = "";
+
+                fetch(`/users/pacient/profile/${patientId}/view_ecg_record/${recordId}`)
+                    .then(response => {
+                        if (!response.ok) throw new Error("Network response was not ok");
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.image_data) {
+                            ecgImage.src = `data:image/png;base64,${data.image_data}`;
+                            ecgImage.classList.remove("hidden");
+                        } else {
+                            errorMessage.textContent = data.error || "No image data available.";
+                        }
+                        ecgModal.classList.remove("hidden");
+                    })
+                    .catch(() => {
+                        errorMessage.textContent = "An error occurred while fetching the ECG.";
+                        ecgModal.classList.remove("hidden");
+                    });
+            });
+        });
+
+        closeModal.addEventListener("click", () => {
+            ecgModal.classList.add("hidden");
+            ecgImage.src = "";
+            ecgImage.classList.add("hidden");
+            errorMessage.textContent = "";
+        });
+    });
+</script>

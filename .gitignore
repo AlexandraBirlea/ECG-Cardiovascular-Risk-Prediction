@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+
+# Database
+db.sqlite3
+
+# IDE
+.idea/
+
+# Mac
+.DS_Store
+
+# Large data files
+uploads/
+*.zip
+*.csv
+*.xlsx

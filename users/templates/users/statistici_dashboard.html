@@ -1,0 +1,186 @@
+{% extends 'navbar_medic.html' %}
+
+{% block title %}Statistics Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-6">
+    <h2 class="text-3xl font-semibold text-gray-800 mb-6">Patient Statistics</h2>
+
+    <div class="mb-4">
+        <label for="chart-select" class="block text-lg text-gray-700">Select the diagram:</label>
+        <select id="chart-select" class="w-full mt-2 px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Select the diagram --</option>
+            <option value="pacienti_anormali_all">All Patients - Distribution of Patients with Abnormal Analyses</option>
+            <option value="pacienti_anormali_medic">My Patients - Distribution of Patients with Abnormal Analyses</option>
+            <option value="bun_vs_age_boxplot">My Patients - Distribution of Blood Urea Nitrogen by Age for Cardiovascular Patients</option>
+            <option value="chol_vs_weight">My Patients - Correlation Between Total Cholesterol Values and Weight </option>
+            <option value="bmi_vs_tg">My Patients - Correlation between BMI and Triglycerides values </option>
+            <option value="creatinine_vs_sex">My Patients - Distribution of Creatinine Level by Sex</option>
+            <option value="hdl_vs_age">My Patients - Distribution of HDL values  by Age </option>
+            <option value="ldl_vs_weight">My Patients - Correlation between LDL values and Weight </option>
+            <option value="chol_vs_bmi">My Patients - Correlation between total cholesterol values  and BMI </option>
+            <option value="ekg_presence">My Patients - ECG Availability </option>
+            <option value="analyses_presence">My Patients - Medical Analyses Availability</option>
+        </select>
+    </div>
+
+    <div id="age-select-container" class="mb-4 hidden">
+        <label for="age-select" class="block text-lg text-gray-700">Enter the age:</label>
+        <input type="number" id="age-select" min="0" max="120" placeholder="Enter age" class="w-full mt-2 px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button id="generate-chart" class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            Generate Chart
+        </button>
+    </div>
+
+    <div id="chart-container" class="mt-6">
+        <div id="sex-norm" class="chart hidden text-center">
+            <img src="data:image/png;base64,{{ plots.sex_norm }}" alt="Male vs Female Patients" class="w-2/3 mx-auto rounded-lg shadow-md">
+        </div>
+        <div id="age-sex-norm" class="chart hidden text-center">
+            {% if image_data %}
+            <img src="data:image/png;base64,{{ image_data }}" alt="Male vs Female Patients over a given age" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% endif %}
+        </div>
+        <div id="pacienti_anormali" class="chart hidden">
+            <img src="data:image/png;base64,{{ plots.pacienti_anormali }}" alt="Patients with abnormal test results">
+        </div>
+        <div id="pacienti_anormali_all" class="chart hidden">
+            <img src="data:image/png;base64,{{ plots.pacienti_anormali_all }}" alt="All Patients - Abnormal Results">
+        </div>
+        <div id="pacienti_anormali_medic" class="chart hidden">
+            {% if plots.pacienti_anormali_medic %}
+            <img src="data:image/png;base64,{{ plots.pacienti_anormali_medic }}" alt="My Patients - Abnormal Results">
+            {% else %}
+            <p>No data available for your patients.</p>
+            {% endif %}
+        </div>
+        <div id="bun_vs_age_boxplot" class="chart hidden text-center">
+            {% if plots.bun_vs_age_boxplot %}
+            <img src="data:image/png;base64,{{ plots.bun_vs_age_boxplot }}" alt="BUN by Age Group" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for BUN values.</p>
+            {% endif %}
+        </div>
+        <div id="chol_vs_weight" class="chart hidden text-center">
+            {% if plots.chol_vs_weight %}
+            <img src="data:image/png;base64,{{ plots.chol_vs_weight }}" alt="Cholesterol vs Weight Risk Zones" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for cholesterol vs weight.</p>
+            {% endif %}
+        </div>
+
+        <div id="bmi_vs_tg" class="chart hidden text-center">
+            {% if plots.bmi_vs_tg %}
+            <img src="data:image/png;base64,{{ plots.bmi_vs_tg }}" alt="BMI vs Triglycerides" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for BMI vs Triglycerides.</p>
+            {% endif %}
+        </div>
+        <div id="creatinine_vs_sex" class="chart hidden text-center">
+            {% if plots.creatinine_vs_sex %}
+            <img src="data:image/png;base64,{{ plots.creatinine_vs_sex }}" alt="Creatinine Levels by Sex (µmol/L)" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for Creatinine vs Sex.</p>
+            {% endif %}
+        </div>
+        <div id="hdl_vs_age" class="chart hidden text-center">
+            {% if plots.hdl_vs_age %}
+            <img src="data:image/png;base64,{{ plots.hdl_vs_age }}" alt="HDL vs Age" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for HDL vs Age.</p>
+            {% endif %}
+        </div>
+
+        <div id="ldl_vs_weight" class="chart hidden text-center">
+            {% if plots.ldl_vs_weight %}
+            <img src="data:image/png;base64,{{ plots.ldl_vs_weight }}" alt="LDL vs Weight" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for LDL vs Weight.</p>
+            {% endif %}
+        </div>
+
+        <div id="chol_vs_bmi" class="chart hidden text-center">
+            {% if plots.chol_vs_bmi %}
+            <img src="data:image/png;base64,{{ plots.chol_vs_bmi }}" alt="Cholesterol vs BMI" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for Cholesterol vs BMI.</p>
+            {% endif %}
+        </div>
+        <div id="ekg_presence" class="chart hidden text-center">
+            {% if plots.ekg_presence %}
+            <img src="data:image/png;base64,{{ plots.ekg_presence }}" alt="ECG Availability Chart" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for ECG presence.</p>
+            {% endif %}
+        </div>
+
+        <div id="analyses_presence" class="chart hidden text-center">
+            {% if plots.analyses_presence %}
+            <img src="data:image/png;base64,{{ plots.analyses_presence }}" alt="Analyses Availability Chart" class="w-2/3 mx-auto rounded-lg shadow-md">
+            {% else %}
+            <p>No data available for analyses presence.</p>
+            {% endif %}
+        </div>
+        <form id="csrf-form" method="POST" style="display: none;">
+            {% csrf_token %}
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('chart-select').addEventListener('change', function() {
+        let selectedChart = this.value;
+        let ageSelectContainer = document.getElementById('age-select-container');
+
+        let allCharts = document.querySelectorAll('.chart');
+        allCharts.forEach(chart => chart.classList.add('hidden'));
+
+        if (selectedChart === "age-sex-norm") {
+            ageSelectContainer.classList.remove('hidden');
+        } else {
+            ageSelectContainer.classList.add('hidden');
+        }
+
+        if (selectedChart) {
+            document.getElementById(selectedChart).classList.remove('hidden');
+        }
+    });
+
+    document.getElementById('generate-chart').addEventListener('click', function() {
+        const age = document.getElementById('age-select').value;
+
+        if (age && age >= 0 && age <= 120) {
+            const data = { age: age };
+
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            fetch(`/users/statistici/dashboard/generate-chart/${age}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken,
+                },
+                body: JSON.stringify(data)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.image_data) {
+                        const chartContainer = document.getElementById('age-sex-norm');
+                        chartContainer.innerHTML = `<img src="data:image/png;base64,${data.image_data}" alt="Chart" class="w-2/3 mx-auto rounded-lg shadow-md">`;
+                        chartContainer.classList.remove('hidden');
+                    } else {
+                        alert('Error: Could not generate the chart.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('There was an error generating the chart.');
+                });
+        } else {
+            alert('Please enter a valid age.');
+        }
+    });
+</script>
+{% endblock %}

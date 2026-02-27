@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Classification Algorithms</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+{% extends 'navbar_researcher.html' %}
+{% load widget_tweaks %}
+
+{% block content %}
+<body class="bg-gray-50">
+<div class="container mx-auto p-8">
+    <h1 class="text-2xl font-bold text-center text-blue-600 mb-4">Machine Learning Algorithms for Medical Analysis</h1>
+
+    <div class="text-center mb-6">
+        <button class="px-4 py-2 bg-blue-500 text-white font-medium rounded hover:bg-blue-600 transition duration-300"
+                id="toggleMode">
+            Switch to Machine Learning Algorithms for EKG
+        </button>
+    </div>
+
+    <div class="text-center mb-6">
+        <div class="inline-flex rounded-md shadow-sm" role="group">
+            <button class="px-4 py-2 text-sm font-medium bg-blue-500 text-white rounded-l-lg border border-blue-600 hover:bg-blue-600 focus:z-10 focus:ring-2 focus:ring-blue-700 active-mode"
+                    id="newModelBtn"
+                    type="button">
+                Train New Model
+            </button>
+            <button class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-700 rounded-r-lg border border-gray-300 hover:bg-gray-300 focus:z-10 focus:ring-2 focus:ring-blue-700"
+                    id="pretrainedModelBtn"
+                    type="button">
+                Use Pretrained Model
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow-md max-w-lg mx-auto">
+        <div class="hidden mb-6" id="pretrainedModelSection">
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="pretrainedCsvFileSelect">Select Dataset
+                    File:</label>
+                <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                        id="pretrainedCsvFileSelect">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block">
+                    <input class="mr-2" id="use_database_pretrained" type="checkbox">
+                    Use Database Instead of File
+                </label>
+            </div>
+            <label class="block text-gray-700 font-semibold mb-2" for="pretrainedModelSelect">Select a pretrained
+                model:</label>
+            <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                    id="pretrainedModelSelect">
+                <option value="">Select a model...</option>
+            </select>
+            <div class="mt-4 text-sm text-gray-600">
+                <p id="selectedModelInfo">No model selected.</p>
+            </div>
+        </div>
+
+        <div id="newModelSection">
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="newModelCsvFileSelect">Select Dataset
+                    File:</label>
+                <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                        id="newModelCsvFileSelect">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block">
+                    <input class="mr-2" id="use_database" type="checkbox">
+                    Use Database Instead of File
+                </label>
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">Preprocessing Steps:</label>
+                <div class="space-y-2">
+                    <label class="block">
+                        <input class="mr-2" id="remove_missing" type="checkbox" checked>
+                        Remove Missing Values
+                    </label>
+                    <label class="block">
+                        <input class="mr-2" id="normalize" type="checkbox" checked>
+                        Normalize/Standardize Data
+                    </label>
+                    <label class="block">
+                        <input class="mr-2" id="remove_outliers" type="checkbox" checked>
+                        Remove Outliers
+                    </label>
+                </div>
+            </div>
+
+
+            <div class="space-y-2 hidden mt-2" id="ekgOptions">
+                <label class="block">
+                    <input class="mr-2" id="extract_features" type="checkbox" checked>
+                    Extract ECG Features (VRR, AVF, etc.)
+                </label>
+                <label class="block">
+                    <input class="mr-2" id="filter_signal" type="checkbox" checked>
+                    Filter ECG Signal
+                </label>
+            </div>
+
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="test_size">Test Sample Size (as percentage,
+                    e.g.,
+                    0.2):</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="test_size" max="100" min="1" step="1" type="number"
+                       value="0.2">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="modelSelect">Select a machine learning
+                    model:</label>
+                <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                        id="modelSelect"
+                        onchange="toggleParameters()">
+                    <option value="logistic_regression">Logistic Regression</option>
+                    <option value="decision_tree">Decision Tree</option>
+                    <option value="random_forest">Random Forest</option>
+                    <option value="svm">SVM (Support Vector Machine)</option>
+                    <option value="neural_network">Neural Network</option>
+                </select>
+            </div>
+
+            <div class="model-params mb-4" id="logistic_regression_params">
+                <label class="block text-gray-700 font-semibold mb-2" for="C">C (Regularization strength):</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="C" step="0.1" type="number"
+                       value="1.0">
+
+                <label class="block text-gray-700 font-semibold mb-2" for="max_iter">Max Iterations:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="max_iter" step="100" type="number"
+                       value="1000">
+            </div>
+
+            <div class="model-params mb-4 hidden" id="decision_tree_params">
+                <label class="block text-gray-700 font-semibold mb-2" for="max_depth">Max Depth:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="max_depth" step="1" type="number"
+                       value="10">
+            </div>
+
+            <div class="model-params mb-4 hidden" id="random_forest_params">
+                <label class="block text-gray-700 font-semibold mb-2" for="n_estimators">Number of Estimators
+                    (Trees):</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="n_estimators" step="10" type="number"
+                       value="100">
+            </div>
+
+            <div class="model-params mb-4 hidden" id="svm_params">
+                <label class="block text-gray-700 font-semibold mb-2" for="C_svm">C (Regularization strength):</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="C_svm" step="0.1" type="number"
+                       value="1.0">
+                <label class="block text-gray-700 font-semibold mb-2" for="gamma">Gamma:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="gamma" step="0.01" type="number"
+                       value="0.1">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="random_state">Random State Value:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="random_state" type="number"
+                       value="42">
+            </div>
+
+            <div class="model-params mb-4 hidden" id="neural_network_params">
+                <label class="block text-gray-700 font-semibold mb-2" for="hidden_layers">Hidden Layers
+                    (comma-separated):</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md" id="hidden_layers" type="text"
+                       value="100,50">
+
+                <label class="block text-gray-700 font-semibold mb-2" for="activation">Activation Function:</label>
+                <select class="w-full px-4 py-2 border border-gray-300 rounded-md" id="activation">
+                    <option value="relu">ReLU</option>
+                    <option value="tanh">Tanh</option>
+                    <option value="logistic">Logistic</option>
+                </select>
+
+                <label class="block text-gray-700 font-semibold mb-2" for="learning_rate">Learning Rate:</label>
+                <select class="w-full px-4 py-2 border border-gray-300 rounded-md" id="learning_rate">
+                    <option value="invscaling">Invscaling</option>
+                    <option value="constant">Constant</option>
+                    <option value="adaptive">Adaptive</option>
+                </select>
+
+                <label class="block text-gray-700 font-semibold mb-2" for="max_iter">Max Iterations:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md" id="max_iter" step="10" type="number"
+                       value="200">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2" for="model_name">Model Name:</label>
+                <input class="w-full px-4 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-200"
+                       id="model_name" placeholder="Enter model name to save" type="text">
+            </div>
+
+            <div class="text-center mt-6 mb-4">
+                <button class="px-4 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 transition duration-300"
+                        id="generateHeatmapButton">
+                    Generate Heatmap
+                </button>
+            </div>
+        </div>
+
+        <button class="w-full py-3 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 transition duration-300"
+                id="actionButton" onclick="runModel()">Run Model
+        </button>
+
+        <div class="mt-4 text-center" id="result"></div>
+
+        <button class="w-full py-3 mt-4 bg-purple-600 text-white font-semibold rounded-md hover:bg-purple-700 transition duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                disabled id="saveModelButton" onclick="saveModel()">Save Model
+        </button>
+        <div class="text-center mt-4">
+            <button class="px-4 py-2 bg-yellow-500 text-white font-semibold rounded hover:bg-yellow-600 transition duration-300"
+                    onclick="showModelAccuracies()">
+                Show Model Accuracies
+            </button>
+        </div>
+    </div>
+    <div class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center hidden" id="modal">
+        <div class="bg-white p-6 rounded-lg max-w-3xl w-full">
+            <div class="text-right">
+                <button class="text-gray-600 hover:text-gray-800" onclick="closeModal()">
+                    <i class="fa fa-times"></i> Close
+                </button>
+            </div>
+            <div class="mt-4" id="modalContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isEKGMode = false;
+    let usePretrainedModel = false;
+    const toggleButton = document.getElementById('toggleMode');
+    const pageTitle = document.querySelector('h1');
+    let modelTrained = false;
+    let lastTrainedModelData = null;
+
+    function loadCSVFiles() {
+        const mode = isEKGMode ? "ekg" : "analysis";
+        const pretrainedCsvSelect = document.getElementById('pretrainedCsvFileSelect');
+        const newModelCsvSelect = document.getElementById('newModelCsvFileSelect');
+
+        pretrainedCsvSelect.innerHTML = '<option value="">Loading...</option>';
+        newModelCsvSelect.innerHTML = '<option value="">Loading...</option>';
+
+
+        fetch(`/users/researcher/get_csv_files/?mode=${mode}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                pretrainedCsvSelect.innerHTML = '';
+                newModelCsvSelect.innerHTML = '';
+
+                if (data.files && data.files.length > 0) {
+                    pretrainedCsvSelect.innerHTML = '<option value="">Select a CSV file...</option>';
+                    newModelCsvSelect.innerHTML = '<option value="">Select a CSV file...</option>';
+
+                    data.files.forEach(file => {
+                        const preOption = document.createElement('option');
+                        preOption.value = file;
+                        preOption.textContent = file;
+                        pretrainedCsvSelect.appendChild(preOption);
+
+                        const newOption = document.createElement('option');
+                        newOption.value = file;
+                        newOption.textContent = file;
+                        newModelCsvSelect.appendChild(newOption);
+                    });
+                } else {
+                    pretrainedCsvSelect.innerHTML = '<option value="">No CSV files available</option>';
+                    newModelCsvSelect.innerHTML = '<option value="">No CSV files available</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading CSV files:', error);
+                pretrainedCsvSelect.innerHTML = '<option value="">Error loading files</option>';
+                newModelCsvSelect.innerHTML = '<option value="">Error loading files</option>';
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadPretrainedModels();
+        loadCSVFiles();
+
+    });
+
+    document.getElementById('newModelBtn').addEventListener('click', function () {
+
+        usePretrainedModel = false;
+        document.getElementById('newModelSection').classList.remove('hidden');
+        document.getElementById('pretrainedModelSection').classList.add('hidden');
+        document.getElementById('saveModelButton').classList.remove('hidden');
+        document.getElementById('actionButton').textContent = 'Run Model';
+
+        this.classList.add('bg-blue-500', 'text-white', 'active-mode');
+        this.classList.remove('bg-gray-200', 'text-gray-700');
+        document.getElementById('pretrainedModelBtn').classList.add('bg-gray-200', 'text-gray-700');
+        document.getElementById('pretrainedModelBtn').classList.remove('bg-blue-500', 'text-white', 'active-mode');
+
+        modelTrained = false;
+        document.getElementById('saveModelButton').disabled = true;
+
+        document.getElementById('result').innerHTML = '';
+
+        loadCSVFiles();
+    });
+
+    document.getElementById('pretrainedModelBtn').addEventListener('click', function () {
+
+        usePretrainedModel = true;
+        document.getElementById('newModelSection').classList.add('hidden');
+        document.getElementById('pretrainedModelSection').classList.remove('hidden');
+        document.getElementById('saveModelButton').classList.add('hidden');
+        document.getElementById('actionButton').textContent = 'Predict with Selected Model';
+
+        this.classList.add('bg-blue-500', 'text-white', 'active-mode');
+        this.classList.remove('bg-gray-200', 'text-gray-700');
+        document.getElementById('newModelBtn').classList.add('bg-gray-200', 'text-gray-700');
+        document.getElementById('newModelBtn').classList.remove('bg-blue-500', 'text-white', 'active-mode');
+
+        document.getElementById('result').innerHTML = '';
+        loadCSVFiles();
+    });
+
+    function loadPretrainedModels() {
+        const modelSelect = document.getElementById('pretrainedModelSelect');
+        const loadUrl = isEKGMode ?
+            '/users/researcher/get_ekg_models/' :
+            '/users/researcher/get_models/';
+
+        fetch(loadUrl)
+            .then(response => response.json())
+            .then(data => {
+                modelSelect.innerHTML = '<option value="">Select a model...</option>';
+
+                if (data.models && data.models.length > 0) {
+                    data.models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model.id;
+                        option.textContent = model.name;
+                        option.dataset.info = JSON.stringify(model);
+                        modelSelect.appendChild(option);
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.disabled = true;
+                    option.textContent = 'No pretrained models available';
+                    modelSelect.appendChild(option);
+                }
+            })
+            .catch(error => {
+                console.error('Error loading models:', error);
+                const option = document.createElement('option');
+                option.disabled = true;
+                option.textContent = 'Error loading models';
+                modelSelect.appendChild(option);
+            });
+    }
+
+    document.getElementById('pretrainedModelSelect').addEventListener('change', function () {
+        const selectedOption = this.options[this.selectedIndex];
+        const infoElement = document.getElementById('selectedModelInfo');
+
+        if (this.value === '') {
+            infoElement.textContent = 'No model selected.';
+            return;
+        }
+
+        try {
+            const modelInfo = JSON.parse(selectedOption.dataset.info);
+            let infoText = `<div class="mt-4 p-3 bg-gray-50 rounded-md">
+                <p class="font-semibold text-blue-600">${modelInfo.name}</p>
+                <p><span class="font-medium">Type:</span> ${modelInfo.model_type}</p>
+                <p><span class="font-medium">Accuracy:</span> ${modelInfo.accuracy.toFixed(2)}%</p>
+                <p><span class="font-medium">Created:</span> ${modelInfo.created_date || 'Unknown'}</p>
+                <p><span class="font-medium">Used Database:</span> ${modelInfo.is_db || 'None'} </p>
+            </div>`;
+            infoElement.innerHTML = infoText;
+        } catch (error) {
+            infoElement.textContent = 'Error loading model information.';
+        }
+    });
+
+    toggleButton.addEventListener('click', function () {
+        const ekgOptionsDiv = document.getElementById('ekgOptions');
+        isEKGMode = !isEKGMode;
+        if (isEKGMode) {
+            pageTitle.textContent = 'Machine Learning Algorithms for EKG';
+            toggleButton.textContent = 'Switch to Machine Learning Algorithms for Medical Analysis';
+            ekgOptionsDiv.classList.remove('hidden');
+        } else {
+            pageTitle.textContent = 'Machine Learning Algorithms for Medical Analysis';
+            toggleButton.textContent = 'Switch to Machine Learning Algorithms for EKG';
+            ekgOptionsDiv.classList.add('hidden');
+
+            document.getElementById('extract_features').checked = false;
+            document.getElementById('filter_signal').checked = false;
+        }
+        modelTrained = false;
+        document.getElementById('saveModelButton').disabled = true;
+        loadCSVFiles();
+
+        loadPretrainedModels();
+    });
+
+    function toggleParameters() {
+        const modelType = document.getElementById('modelSelect').value;
+        const paramSections = document.querySelectorAll('.model-params');
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = '';
+
+        paramSections.forEach(section => section.classList.add('hidden'));
+
+        if (modelType === 'logistic_regression') {
+            document.getElementById('logistic_regression_params').classList.remove('hidden');
+        } else if (modelType === 'decision_tree') {
+            document.getElementById('decision_tree_params').classList.remove('hidden');
+        } else if (modelType === 'random_forest') {
+            document.getElementById('random_forest_params').classList.remove('hidden');
+        } else if (modelType === 'svm') {
+            document.getElementById('svm_params').classList.remove('hidden');
+        } else if (modelType === 'neural_network') {
+            document.getElementById('neural_network_params').classList.remove('hidden');
+        }
+
+        modelTrained = false;
+        document.getElementById('saveModelButton').disabled = true;
+    }
+
+    function runModel() {
+        if (usePretrainedModel) {
+            runPretrainedModel();
+        } else {
+            trainNewModel();
+        }
+    }
+
+    function trainNewModel() {
+        const modelType = document.getElementById('modelSelect').value;
+        const randomState = document.getElementById('random_state').value;
+        const testSize = document.getElementById('test_size').value;
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = '';
+
+        const preprocessingOptions = {
+            remove_missing: document.getElementById('remove_missing').checked,
+            normalize: document.getElementById('normalize').checked,
+            remove_outliers: document.getElementById('remove_outliers').checked,
+            extract_features: document.getElementById('extract_features').checked,
+            filter_signal: document.getElementById('filter_signal').checked,
+        };
+
+        let additionalParams = {};
+        if (modelType === 'logistic_regression') {
+            additionalParams.C = document.getElementById('C').value;
+            additionalParams.max_iter = document.getElementById('max_iter').value;
+        } else if (modelType === 'decision_tree') {
+            additionalParams.max_depth = document.getElementById('max_depth').value;
+        } else if (modelType === 'random_forest') {
+            additionalParams.n_estimators = document.getElementById('n_estimators').value;
+        } else if (modelType === 'svm') {
+            additionalParams.C = document.getElementById('C_svm').value;
+            additionalParams.gamma = document.getElementById('gamma').value;
+        } else if (modelType === 'neural_network') {
+            additionalParams.hidden_layers = document.getElementById('hidden_layers').value;
+            additionalParams.activation = document.getElementById('activation').value;
+            additionalParams.learning_rate = document.getElementById('learning_rate').value;
+            additionalParams.max_iter = document.getElementById('max_iter').value;
+        }
+
+        const baseUrl = isEKGMode ?
+            '/users/researcher/run_ekg_model/' :
+            '/users/researcher/run_model/';
+
+        const selectedCSV = document.getElementById('newModelCsvFileSelect').value;
+        const useDatabase = document.getElementById('use_database').checked;
+
+        if (!selectedCSV && !useDatabase) {
+            alert('Please select a CSV file or check "Use Database" option.');
+            return;
+        }
+
+        document.getElementById('result').innerHTML = '<p class="text-blue-600">Processing... This may take a moment.</p>';
+
+        fetch(`${baseUrl}?model=${modelType}&random_state=${randomState}&params=${JSON.stringify(additionalParams)}&preprocessing=${JSON.stringify(preprocessingOptions)}&testsize=${testSize}&filename=${selectedCSV}&is_db=${useDatabase}`,)
+            .then(response => response.json())
+            .then(data => {
+                if (data.accuracy !== undefined) {
+                    const resultDiv = document.getElementById('result');
+                    sessionStorage.setItem("y_true", data.y_true);
+                    sessionStorage.setItem("y_pred", data.y_pred);
+                    sessionStorage.setItem("model_type", modelType);
+                    resultDiv.innerHTML = `
+                        <h2 class='text-green-600 font-semibold'>Accuracy: ${data.accuracy.toFixed(2)}%</h2>
+                        <p><span class="font-medium">Precision:</span> ${data.precision?.toFixed(2) || 'N/A'}</p>
+                        <p><span class="font-medium">Recall:</span> ${data.recall?.toFixed(2) || 'N/A'}</p>
+                        <p><span class="font-medium">F1 Score:</span> ${data.f1_score?.toFixed(2) || 'N/A'}</p>
+                        <div class="mt-4 flex justify-center gap-4">
+                            <button class="px-4 py-2 bg-teal-500 text-white rounded hover:bg-teal-600"
+                                    onclick="showROCCurve()">
+                                Show ROC Curve
+                            </button>
+                            <button class="px-4 py-2 bg-indigo-500 text-white rounded hover:bg-indigo-600"
+                                    onclick="showConfusionMatrix()">
+                                Show Confusion Matrix
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-center">
+                            <button class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600"
+                                    onclick="showLearningCurve()">
+                                Show Learning Curve
+                            </button>
+                        </div>
+                    `;
+                    modelTrained = true;
+                    document.getElementById('saveModelButton').disabled = false;
+
+                    lastTrainedModelData = {
+                        model_type: modelType,
+                        random_state: randomState,
+                        test_size: testSize,
+                        preprocessing: preprocessingOptions,
+                        parameters: additionalParams,
+                        accuracy: data.accuracy
+                    };
+                } else {
+                    document.getElementById('result').innerHTML = `<h2 class='text-red-600 font-semibold'>Error: Could not calculate accuracy</h2>`;
+                    modelTrained = false;
+                    document.getElementById('saveModelButton').disabled = true;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('result').innerHTML = `<h2 class='text-red-600 font-semibold'>Error: An unexpected error occurred</h2>`;
+                modelTrained = false;
+                document.getElementById('saveModelButton').disabled = true;
+            });
+    }
+
+    function runPretrainedModel() {
+        const modelSelect = document.getElementById('pretrainedModelSelect');
+        const modelId = modelSelect.value;
+
+        if (!modelId) {
+            alert('Please select a pretrained model first.');
+            return;
+        }
+
+        const predictUrl = isEKGMode ?
+            '/users/researcher/predict_with_ekg_model/' :
+            '/users/researcher/predict_with_model/';
+
+        document.getElementById('result').innerHTML = '<p class="text-blue-600">Processing... This may take a moment.</p>';
+        const selectedCSV = document.getElementById('pretrainedCsvFileSelect').value;
+        const useDatabase = document.getElementById('use_database_pretrained').checked;
+
+        if (!selectedCSV && !useDatabase) {
+            alert('Please select a CSV file or check "Use Database" option.');
+            return;
+        }
+
+        fetch(`${predictUrl}?model_id=${modelId}&excel_name=${selectedCSV}&is_db=${useDatabase}`,)
+            .then(response => response.json())
+            .then(data => {
+                if (data.accuracy !== undefined) {
+                    const resultDiv = document.getElementById('result');
+                    sessionStorage.setItem("y_true", data.y_true);
+                    sessionStorage.setItem("y_pred", data.y_pred);
+                    sessionStorage.setItem("model_type", data.model);
+                    sessionStorage.setItem("model_test_size", data.model_test_size);
+                    sessionStorage.setItem("model_params", data.model_params);
+                    resultDiv.innerHTML = `
+                        <h2 class='text-green-600 font-semibold'>Accuracy: ${data.accuracy.toFixed(2)}%</h2>
+                        <p><span class="font-medium">Precision:</span> ${data.precision?.toFixed(2) || 'N/A'}</p>
+                        <p><span class="font-medium">Recall:</span> ${data.recall?.toFixed(2) || 'N/A'}</p>
+                        <p><span class="font-medium">F1 Score:</span> ${data.f1_score?.toFixed(2) || 'N/A'}</p>
+                        <div class="mt-4 flex justify-center gap-4">
+                            <button onclick="showROCCurve()"
+                                    class="px-4 py-2 bg-teal-500 text-white rounded hover:bg-teal-600">
+                                Show ROC Curve
+                            </button>
+                            <button onclick="showConfusionMatrix()"
+                                    class="px-4 py-2 bg-indigo-500 text-white rounded hover:bg-indigo-600">
+                                Show Confusion Matrix
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-center">
+                            <button class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600"
+                                    onclick="showLearningCurvePretrained()">
+                                Show Learning Curve
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('result').innerHTML = `<h2 class='text-red-600 font-semibold'>Error: ${data.error || 'Could not perform prediction'}</h2>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('result').innerHTML = `<h2 class='text-red-600 font-semibold'>Error: An unexpected error occurred</h2>`;
+            });
+    }
+
+    function saveModel() {
+        if (!modelTrained || !lastTrainedModelData) {
+            alert('Please train a model first before saving.');
+            return;
+        }
+
+        const modelName = document.getElementById('model_name').value.trim();
+        if (!modelName) {
+            alert('Please enter a name for your model.');
+            return;
+        }
+
+        const saveUrl = isEKGMode ?
+            '/users/researcher/save_ekg_model/' :
+            '/users/researcher/save_model/';
+
+        const saveData = {
+            ...lastTrainedModelData,
+            model_name: modelName,
+            excel_name: document.getElementById('newModelCsvFileSelect').value,
+            is_db: document.getElementById('use_database').checked,
+        };
+
+        fetch(saveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(saveData)
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('result').innerHTML +=
+                        `<p class='text-purple-600 font-semibold mt-2'>Model successfully saved as "${modelName}"</p>`;
+
+                    loadPretrainedModels();
+                } else {
+                    document.getElementById('result').innerHTML +=
+                        `<p class='text-red-600 font-semibold mt-2'>Error saving model: ${data.error || 'Unknown error'}</p>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while saving the model!');
+            });
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    document.getElementById('generateHeatmapButton').addEventListener('click', function (event) {
+        event.preventDefault();
+        const preprocessingOptions = {
+            remove_missing: document.getElementById('remove_missing').checked,
+            normalize: document.getElementById('normalize').checked,
+            remove_outliers: document.getElementById('remove_outliers').checked,
+            extract_features: document.getElementById('extract_features').checked,
+            filter_signal: document.getElementById('filter_signal').checked,
+        };
+
+        const selectedCSV = document.getElementById('newModelCsvFileSelect').value;
+        const useDatabase = document.getElementById('use_database').checked;
+        console.log(useDatabase);
+        if (!selectedCSV && !useDatabase) {
+            alert('Please select a CSV file or check "Use Database" option.');
+            return;
+        }
+
+        const baseUrl = isEKGMode ?
+            '/users/researcher/compute_heatmap_ekg/' :
+            '/users/researcher/compute_heatmap/';
+
+        fetch(`${baseUrl}?preprocessing=${JSON.stringify(preprocessingOptions)}&filename=${selectedCSV}&is_db=${useDatabase}`)
+            .then(response => response.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = 'Correlation Heatmap';
+                img.classList.add('mx-auto', 'mt-2');
+                img.style.width = '100%';
+                img.style.height = '100%';
+                const heatmapContainer = document.getElementById('modalContent');
+                heatmapContainer.innerHTML = '';
+                heatmapContainer.appendChild(img);
+
+                document.getElementById('modal').classList.remove('hidden');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while generating the heatmap.');
+            });
+    });
+
+    function closeModal() {
+        const modal = document.getElementById('modal');
+        modal.classList.add('hidden');
+        document.getElementById('modalContent').innerHTML = '';
+    }
+
+    function showImageInModal(blob, altText) {
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = altText;
+        img.classList.add('mx-auto', 'mt-4');
+
+        const modalContent = document.getElementById('modalContent');
+        modalContent.innerHTML = '';
+        modalContent.appendChild(img);
+
+        document.getElementById('modal').classList.remove('hidden');
+    }
+
+    function showROCCurve() {
+
+        const baseUrl = isEKGMode ?
+            '/users/researcher/roc_auc_ekg/' :
+            '/users/researcher/roc_auc/';
+
+        fetch(baseUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                y_true: sessionStorage.getItem("y_true"),
+                y_pred: sessionStorage.getItem("y_pred")
+            })
+        })
+
+            .then(response => response.blob())
+            .then(blob => {
+                showImageInModal(blob, 'ROC Curve');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Could not load ROC curve.');
+            });
+    }
+
+    function showConfusionMatrix() {
+
+        const baseUrl = isEKGMode ?
+            '/users/researcher/confusion_matrix_ekg/' :
+            '/users/researcher/confusion_matrix/';
+
+        fetch(baseUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                y_true: sessionStorage.getItem("y_true"),
+                y_pred: sessionStorage.getItem("y_pred")
+            })
+        })
+            .then(response => response.blob())
+            .then(blob => {
+                showImageInModal(blob, 'Confusion Matrix');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Could not load confusion matrix.');
+            });
+    }
+
+    function showLearningCurve() {
+        let selectedCSV = document.getElementById('newModelCsvFileSelect').value;
+        let useDatabase = document.getElementById('use_database').checked;
+
+        const baseUrl = isEKGMode ?
+            '/users/researcher/show_learning_curve_ekg/' :
+            '/users/researcher/show_learning_curve/';
+
+        fetch(baseUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                model_type: sessionStorage.getItem("model_type"),
+                params: lastTrainedModelData.parameters,
+                testsize: lastTrainedModelData.test_size,
+                filename: selectedCSV,
+                is_db: useDatabase,
+            })
+        })
+            .then(response => response.blob())
+            .then(blob => {
+                showImageInModal(blob, 'Feature Importance');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Could not load feature importance.');
+            });
+    }
+
+    function showLearningCurvePretrained() {
+        let selectedCSV = document.getElementById('pretrainedCsvFileSelect').value;
+        let useDatabase = document.getElementById('use_database_pretrained').checked;
+        const baseUrl = isEKGMode ?
+            '/users/researcher/show_learning_curve_ekg/' :
+            '/users/researcher/show_learning_curve/';
+
+        fetch(baseUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                model_type: sessionStorage.getItem("model_type"),
+                params: sessionStorage.getItem("model_params"),
+                testsize: sessionStorage.getItem("model_test_size"),
+                filename: selectedCSV,
+                is_db: useDatabase,
+            })
+        })
+            .then(response => response.blob())
+            .then(blob => {
+                showImageInModal(blob, 'Feature Importance');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Could not load feature importance.');
+            });
+    }
+
+    function showModelAccuracies() {
+        const baseUrl = '/users/researcher/get_models_data/';
+        const selectedCSV = usePretrainedModel
+            ? document.getElementById('pretrainedCsvFileSelect').value
+            : document.getElementById('newModelCsvFileSelect').value;
+
+        const useDatabase = usePretrainedModel
+            ? document.getElementById('use_database_pretrained').checked
+            : document.getElementById('use_database').checked;
+
+        if (!selectedCSV && !useDatabase) {
+            alert('Please select a CSV file or check "Use Database" option.');
+            return;
+        }
+
+        fetch(`${baseUrl}?filename=${selectedCSV}&use_database=${useDatabase}`)
+            .then(response => response.json())
+            .then(data => {
+                let models = data.models || [];
+
+                models = models.filter(model => {
+                    const isEkg = model.excel_name.toLowerCase().includes("ekg");
+                    return isEKGMode ? isEkg : !isEkg;
+                });
+
+                if (models.length === 0) {
+                    document.getElementById('modalContent').innerHTML = '<p class="text-red-600">No models found.</p>';
+                } else {
+                    let content = `
+                    <h3 class="text-lg font-semibold text-center mb-4">Model Accuracies</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto border border-gray-300 text-sm">
+                            <thead class="bg-gray-100 text-left">
+                                <tr>
+                                    <th class="border px-4 py-2">Type</th>
+                                    <th class="border px-4 py-2">Accuracy (%)</th>
+                                    <th class="border px-4 py-2">Dataset</th>
+                                    <th class="border px-4 py-2">Created</th>
+                                    <th class="border px-4 py-2">Source</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                    models.forEach(model => {
+                        const sourceType = model.is_database ? 'Database' : 'File';
+                        content += `
+                        <tr class="hover:bg-gray-50">
+                            <td class="border px-4 py-2">${model.model_type}</td>
+                            <td class="border px-4 py-2">${model.accuracy.toFixed(2)}</td>
+                            <td class="border px-4 py-2">${model.excel_name}</td>
+                            <td class="border px-4 py-2">${model.created_date || 'Unknown'}</td>
+                            <td class="border px-4 py-2">${sourceType}</td>
+                        </tr>
+                    `;
+                    });
+                    content += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                    document.getElementById('modalContent').innerHTML = content;
+                }
+
+                document.getElementById('modal').classList.remove('hidden');
+            })
+            .catch(error => {
+                console.error('Error fetching model accuracies:', error);
+                document.getElementById('modalContent').innerHTML = '<p class="text-red-600">Failed to load model accuracies.</p>';
+                document.getElementById('modal').classList.remove('hidden');
+            });
+    }
+
+
+
+</script>
+</body>
+</html>
+{% endblock %}

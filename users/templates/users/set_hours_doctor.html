@@ -1,0 +1,87 @@
+{% extends 'navbar_admin.html' %}
+
+{% block styles %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
+{% block content %}
+<main class="max-w-lg mx-auto bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Set Doctor's Working Hours</h2>
+
+    {% if error_message %}
+    <div id="errorPopup" class="fixed inset-0 flex items-center justify-center bg-gray-900 bg-opacity-50 z-50">
+        <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+            <h3 class="text-lg font-semibold text-red-600 mb-2">Error!</h3>
+            <p>{{ error_message }}</p>
+            <button onclick="closePopup()" class="mt-4 bg-red-500 text-white px-4 py-2 rounded">OK</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label for="id_medic" class="block text-sm font-medium text-gray-700">Doctor</label>
+            <select id="id_medic" name="medic_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2">
+                {% for medic in medici %}
+                <option value="{{ medic.pk }}" {% if medic.pk == selected_medic_id %}selected{% endif %}>{{ medic }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="ora_start" class="block text-sm font-medium text-gray-700">Start Time</label>
+            <input type="text" id="ora_start" name="ora_start" value="{{ ora_start }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2">
+        </div>
+
+        <div>
+            <label for="ora_end" class="block text-sm font-medium text-gray-700">End Time</label>
+            <input type="text" id="ora_end" name="ora_end" value="{{ ora_end }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2">
+        </div>
+
+        <div>
+            <label for="data_programare" class="block text-sm font-medium text-gray-700">Schedule Date</label>
+            <input type="text" id="data_programare" name="data_programare" value="{{ data_programare }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2">
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition duration-200">
+            Save Working Hours
+        </button>
+    </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Flatpickr for Schedule Date
+        flatpickr("#data_programare", {
+            enableTime: false,
+            dateFormat: "Y-m-d",
+        });
+
+        // Flatpickr for Start Time
+        flatpickr("#ora_start", {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: "H:i",
+        });
+
+        // Flatpickr for End Time
+        flatpickr("#ora_end", {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: "H:i",
+        });
+    });
+
+    window.closePopup = function() {
+        let popup = document.getElementById('errorPopup');
+        if (popup) {
+            popup.style.display = "none";
+        }
+    };
+</script>
+{% endblock %}
