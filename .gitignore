@@ -1,21 +1,74 @@
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-# Virtual environment
+# Virtual environments
 venv/
+.venv/
+env/
+ENV/
 
-# Database
+# Environment variables
+.env
+.envrc
+
+# Django
+*.log
 db.sqlite3
+db.sqlite3-journal
+local_settings.py
 
 # IDE
 .idea/
+.vscode/
 
 # Mac
 .DS_Store
 
-# Large data files
+# Python distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Unit test / coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# MyPy / Pyre / type checkers
+.mypy_cache/
+.pyre/
+.pytype/
+
+# Cython
+cython_debug/
+
+# Uploaded datasets / large files
 uploads/
-*.zip
 *.csv
 *.xlsx
+*.zip
+
+# Machine learning models (optional if large)
+*.pkl
